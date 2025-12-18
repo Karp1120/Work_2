@@ -1,0 +1,22 @@
+{
+  "name": "service-orders",
+  "version": "1.0.0",
+  "description": "Orders Service",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "pg": "^8.11.0",
+    "zod": "^3.22.2",
+    "pino": "^8.15.0",
+    "pino-http": "^8.3.3",
+    "uuid": "^9.0.0",
+    "axios": "^1.6.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}

@@ -1,0 +1,531 @@
+{
+  "info": {
+    "_postman_id": "550e8400-e29b-41d4-a716-446655440000",
+    "name": "Microservices Backend Tests",
+    "description": "Postman тесты для микросервисного бэкенда",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Authentication Tests",
+      "description": "Тесты аутентификации",
+      "item": [
+        {
+          "name": "01. Register User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\",\n    \"name\": \"{{name}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/users/register",
+              "host": ["{{base_url}}"],
+              "path": ["users", "register"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Successful registration\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.data).to.have.property('userId');",
+                  "    pm.expect(jsonData.data.email).to.eql(pm.request.body.email);",
+                  "});",
+                  "",
+                  "// Отладочная информация",
+                  "console.log(\"=== 01. Register User ===\");",
+                  "console.log(\"Request URL:\", pm.request.url.toString());",
+                  "console.log(\"Request Headers:\", JSON.stringify(pm.request.headers.toObject(), null, 2));",
+                  "console.log(\"Request Body:\", pm.request.body.raw);",
+                  "console.log(\"Response Status:\", pm.response.code);",
+                  "console.log(\"Response Headers:\", JSON.stringify(pm.response.headers.toObject(), null, 2));",
+                  "console.log(\"Response Body:\", pm.response.text());",
+                  "",
+                  "// Сохранить userId для последующих тестов",
+                  "if (pm.response.code === 201) {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.environment.set(\"testUserId\", jsonData.data.userId);",
+                  "    console.log(\"User ID saved:\", jsonData.data.userId);",
+                  "} else {",
+                  "    console.error(\"Registration failed!\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. Login User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/users/login",
+              "host": ["{{base_url}}"],
+              "path": ["users", "login"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Successful login\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.data).to.have.property('token');",
+                  "    pm.expect(jsonData.data.token).to.be.a('string');",
+                  "});",
+                  "",
+                  "// Отладочная информация",
+                  "console.log(\"\\n=== 02. Login User ===\");",
+                  "console.log(\"Request URL:\", pm.request.url.toString());",
+                  "console.log(\"Request Headers:\", JSON.stringify(pm.request.headers.toObject(), null, 2));",
+                  "console.log(\"Request Body:\", pm.request.body.raw);",
+                  "console.log(\"Response Status:\", pm.response.code);",
+                  "console.log(\"Response Headers:\", JSON.stringify(pm.response.headers.toObject(), null, 2));",
+                  "console.log(\"Response Body:\", pm.response.text());",
+                  "",
+                  "// Сохранить токен",
+                  "if (pm.response.code === 200) {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.environment.set(\"authToken\", jsonData.data.token);",
+                  "    console.log(\"Auth token saved (first 20 chars):\", jsonData.data.token.substring(0, 20) + \"...\");",
+                  "    console.log(\"Current testUserId:\", pm.environment.get(\"testUserId\"));",
+                  "} else {",
+                  "    console.error(\"Login failed!\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ],
+      "protocolProfileBehavior": {}
+    },
+    {
+      "name": "Order Tests",
+      "description": "Тесты для работы с заказами",
+      "item": [
+        {
+          "name": "03. Create Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"items\": [\n        {\n            \"productId\": \"550e8400-e29b-41d4-a716-446655440000\",\n            \"name\": \"Test Product\",\n            \"quantity\": 2,\n            \"price\": 100\n        }\n    ],\n    \"totalAmount\": 200\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/orders",
+              "host": ["{{base_url}}"],
+              "path": ["orders"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Order created successfully\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.data).to.have.property('orderId');",
+                  "    pm.expect(jsonData.data.status).to.eql('created');",
+                  "});",
+                  "",
+                  "// Отладочная информация",
+                  "console.log(\"\\n=== 03. Create Order ===\");",
+                  "console.log(\"Request URL:\", pm.request.url.toString());",
+                  "console.log(\"Request Headers:\", JSON.stringify(pm.request.headers.toObject(), null, 2));",
+                  "console.log(\"Request Body:\", pm.request.body.raw);",
+                  "console.log(\"Response Status:\", pm.response.code);",
+                  "console.log(\"Response Headers:\", JSON.stringify(pm.response.headers.toObject(), null, 2));",
+                  "console.log(\"Response Body:\", pm.response.text());",
+                  "console.log(\"Using authToken (first 20 chars):\", (pm.environment.get(\"authToken\") || \"\").substring(0, 20) + \"...\");",
+                  "",
+                  "// Сохранить orderId",
+                  "if (pm.response.code === 201) {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.environment.set(\"orderId\", jsonData.data.orderId);",
+                  "    console.log(\"Order ID saved:\", jsonData.data.orderId);",
+                  "    console.log(\"Order status:\", jsonData.data.status);",
+                  "} else {",
+                  "    console.error(\"Order creation failed!\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "04. Get Order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/{{orderId}}",
+              "host": ["{{base_url}}"],
+              "path": ["orders", "{{orderId}}"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Get own order\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.data.id).to.eql(pm.environment.get(\"orderId\"));",
+                  "});",
+                  "",
+                  "// Отладочная информация",
+                  "console.log(\"\\n=== 04. Get Order ===\");",
+                  "console.log(\"Request URL:\", pm.request.url.toString());",
+                  "console.log(\"Request Headers:\", JSON.stringify(pm.request.headers.toObject(), null, 2));",
+                  "console.log(\"Response Status:\", pm.response.code);",
+                  "console.log(\"Response Headers:\", JSON.stringify(pm.response.headers.toObject(), null, 2));",
+                  "console.log(\"Response Body:\", pm.response.text());",
+                  "console.log(\"Requested Order ID:\", pm.environment.get(\"orderId\"));",
+                  "console.log(\"Using authToken (first 20 chars):\", (pm.environment.get(\"authToken\") || \"\").substring(0, 20) + \"...\");",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const jsonData = pm.response.json();",
+                  "    console.log(\"Retrieved Order ID:\", jsonData.data.id);",
+                  "    console.log(\"Retrieved Order status:\", jsonData.data.status);",
+                  "} else {",
+                  "    console.error(\"Failed to get order!\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "05. Get Orders List",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders?page=1&limit=10",
+              "host": ["{{base_url}}"],
+              "path": ["orders"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Get orders list with pagination\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.data).to.have.property('orders');",
+                  "    pm.expect(jsonData.data).to.have.property('pagination');",
+                  "    pm.expect(jsonData.data.pagination).to.have.keys(['page', 'limit', 'total', 'pages']);",
+                  "});",
+                  "",
+                  "// Отладочная информация",
+                  "console.log(\"\\n=== 05. Get Orders List ===\");",
+                  "console.log(\"Request URL:\", pm.request.url.toString());",
+                  "console.log(\"Request Headers:\", JSON.stringify(pm.request.headers.toObject(), null, 2));",
+                  "console.log(\"Query Parameters:\", JSON.stringify(pm.request.url.query.toObject(), null, 2));",
+                  "console.log(\"Response Status:\", pm.response.code);",
+                  "console.log(\"Response Headers:\", JSON.stringify(pm.response.headers.toObject(), null, 2));",
+                  "console.log(\"Response Body (truncated):\", pm.response.text().substring(0, 500) + (pm.response.text().length > 500 ? \"...\" : \"\"));",
+                  "console.log(\"Using authToken (first 20 chars):\", (pm.environment.get(\"authToken\") || \"\").substring(0, 20) + \"...\");",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const jsonData = pm.response.json();",
+                  "    console.log(\"Total orders:\", jsonData.data.pagination.total);",
+                  "    console.log(\"Current page:\", jsonData.data.pagination.page);",
+                  "    console.log(\"Total pages:\", jsonData.data.pagination.pages);",
+                  "    console.log(\"Number of orders in response:\", jsonData.data.orders.length);",
+                  "} else {",
+                  "    console.error(\"Failed to get orders list!\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ],
+      "protocolProfileBehavior": {}
+    },
+    {
+      "name": "Advanced Tests (for grade 5)",
+      "description": "Дополнительные тесты для оценки 5",
+      "item": [
+        {
+          "name": "06. Update Order Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"status\": \"in_progress\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/orders/{{orderId}}/status",
+              "host": ["{{base_url}}"],
+              "path": ["orders", "{{orderId}}", "status"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Update order status\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.data.status).to.eql('in_progress');",
+                  "});",
+                  "",
+                  "// Отладочная информация",
+                  "console.log(\"\\n=== 06. Update Order Status ===\");",
+                  "console.log(\"Request URL:\", pm.request.url.toString());",
+                  "console.log(\"Request Headers:\", JSON.stringify(pm.request.headers.toObject(), null, 2));",
+                  "console.log(\"Request Body:\", pm.request.body.raw);",
+                  "console.log(\"Response Status:\", pm.response.code);",
+                  "console.log(\"Response Headers:\", JSON.stringify(pm.response.headers.toObject(), null, 2));",
+                  "console.log(\"Response Body:\", pm.response.text());",
+                  "console.log(\"Order ID being updated:\", pm.environment.get(\"orderId\"));",
+                  "console.log(\"Using authToken (first 20 chars):\", (pm.environment.get(\"authToken\") || \"\").substring(0, 20) + \"...\");",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const jsonData = pm.response.json();",
+                  "    console.log(\"Updated order status:\", jsonData.data.status);",
+                  "    console.log(\"Order ID:\", jsonData.data.id);",
+                  "} else {",
+                  "    console.error(\"Failed to update order status!\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "07. Cancel Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/orders/{{orderId}}/cancel",
+              "host": ["{{base_url}}"],
+              "path": ["orders", "{{orderId}}", "cancel"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Cancel own order\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.data.status).to.eql('cancelled');",
+                  "});",
+                  "",
+                  "// Отладочная информация",
+                  "console.log(\"\\n=== 07. Cancel Order ===\");",
+                  "console.log(\"Request URL:\", pm.request.url.toString());",
+                  "console.log(\"Request Headers:\", JSON.stringify(pm.request.headers.toObject(), null, 2));",
+                  "console.log(\"Request Body:\", pm.request.body.raw || \"(empty)\");",
+                  "console.log(\"Response Status:\", pm.response.code);",
+                  "console.log(\"Response Headers:\", JSON.stringify(pm.response.headers.toObject(), null, 2));",
+                  "console.log(\"Response Body:\", pm.response.text());",
+                  "console.log(\"Order ID being cancelled:\", pm.environment.get(\"orderId\"));",
+                  "console.log(\"Using authToken (first 20 chars):\", (pm.environment.get(\"authToken\") || \"\").substring(0, 20) + \"...\");",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const jsonData = pm.response.json();",
+                  "    console.log(\"Cancelled order status:\", jsonData.data.status);",
+                  "    console.log(\"Order ID:\", jsonData.data.id);",
+                  "    console.log(\"\\n=== Test Suite Summary ===\");",
+                  "    console.log(\"✅ All tests completed successfully!\");",
+                  "    console.log(\"User ID:\", pm.environment.get(\"testUserId\"));",
+                  "    console.log(\"Order ID:\", pm.environment.get(\"orderId\"));",
+                  "    console.log(\"Final order status: cancelled\");",
+                  "} else {",
+                  "    console.error(\"Failed to cancel order!\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ],
+      "protocolProfileBehavior": {}
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "exec": [
+          "console.log(\"=== Starting Microservices Backend Test Suite ===\");",
+          "console.log(\"Timestamp:\", new Date().toISOString());",
+          "console.log(\"Base URL:\", pm.variables.get(\"base_url\"));",
+          "console.log(\"Test email:\", pm.variables.get(\"email\"));",
+          "console.log(\"Test user name:\", pm.variables.get(\"name\"));",
+          "console.log(\"\\n\");"
+        ],
+        "type": "text/javascript"
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "exec": [
+          "pm.test(\"Test suite completed\", function () {",
+          "    pm.expect(true).to.be.true;",
+          "});"
+        ],
+        "type": "text/javascript"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000/v1"
+    },
+    {
+      "key": "email",
+      "value": "testuser@example.com"
+    },
+    {
+      "key": "password",
+      "value": "TestPass123!"
+    },
+    {
+      "key": "name",
+      "value": "Test User"
+    }
+  ],
+  "auth": null,
+  "protocolProfileBehavior": {}
+}

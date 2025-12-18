@@ -1,0 +1,92 @@
+services:
+  # API Gateway
+  api-gateway:
+    build: ./api_gateway
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - JWT_SECRET=your-super-secret-jwt-key-change-in-production
+      - USERS_SERVICE_URL=http://users-service:3001
+      - ORDERS_SERVICE_URL=http://orders-service:3002
+    depends_on:
+      - users-service
+      - orders-service
+    networks:
+      - backend-network
+
+  # Users Service
+  users-service:
+    build: ./service_users
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=development
+      - PORT=3001
+      - JWT_SECRET=your-super-secret-jwt-key-change-in-production
+      - DATABASE_URL=postgresql://user:password@db-users:5432/usersdb
+    depends_on:
+      db-users:
+        condition: service_healthy
+    networks:
+      - backend-network
+
+  # Orders Service
+  orders-service:
+    build: ./service_orders
+    ports:
+      - "3002:3002"
+    environment:
+      - NODE_ENV=development
+      - PORT=3002
+      - JWT_SECRET=your-super-secret-jwt-key-change-in-production
+      - DATABASE_URL=postgresql://user:password@db-orders:5432/ordersdb
+      - USERS_SERVICE_URL=http://users-service:3001
+    depends_on:
+      db-orders:
+        condition: service_healthy
+      users-service:
+        condition: service_started
+    networks:
+      - backend-network
+
+  # Databases with health checks
+  db-users:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=usersdb
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=password
+    volumes:
+      - postgres-data-users:/var/lib/postgresql/data
+    networks:
+      - backend-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d usersdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  db-orders:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=ordersdb
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=password
+    volumes:
+      - postgres-data-orders:/var/lib/postgresql/data
+    networks:
+      - backend-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d ordersdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  backend-network:
+    driver: bridge
+
+volumes:
+  postgres-data-users:
+  postgres-data-orders:
